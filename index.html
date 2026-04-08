@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <title>Cassini Stereo Rendering</title>
+    <style>
+      :root {
+        --deep-blue: #0A0E1A;
+        --royal-blue: #16213E;
+        --gold: #d4aa37;
+        --bright-gold: #ffc400;
+        --text-silver: #E0E0E0;
+        --glass: rgba(255, 255, 255, 0.05);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: 'Garamond', 'Georgia', serif;
+        background-color: var(--deep-blue);
+        background-image: 
+            radial-gradient(circle at 20% 30%, rgba(22, 33, 62, 0.8) 0%, transparent 50%),
+            radial-gradient(circle at 80% 70%, rgba(212, 175, 55, 0.05) 0%, transparent 50%);
+        color: var(--text-silver);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px 20px;
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1000px;
+        width: 100%;
+        background: var(--royal-blue);
+        border-radius: 4px; 
+        border: 1px solid var(--gold);
+        box-shadow: 0 0 50px rgba(0, 0, 0, 0.5), 0 0 20px rgba(212, 175, 55, 0.1);
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(180deg, #1a1a1a 0%, var(--royal-blue) 100%);
+        padding: 40px;
+        text-align: center;
+        border-bottom: 1px solid var(--gold);
+        position: relative;
+      }
+
+      .header h2 {
+        color: var(--gold);
+        margin-bottom: 10px;
+        font-size: 2.2em;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        font-weight: 300;
+      }
+
+      .header::after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 25%;
+        width: 50%;
+        height: 3px;
+        background: var(--gold);
+        box-shadow: 0 0 15px var(--bright-gold);
+      }
+
+      .main-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 40px;
+      }
+
+      #canvas-holder {
+        border: 1px solid var(--gold);
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+        background-color: #000;
+        margin-bottom: 40px;
+        line-height: 0;
+      }
+
+      #webglcanvas {
+        display: block;
+        width: 100%;
+        max-width: 800px;
+        height: auto;
+        cursor: crosshair;
+      }
+
+      .controls-panel {
+        background: rgba(10, 14, 26, 0.6);
+        padding: 30px;
+        width: 100%;
+        border: 1px solid rgba(212, 175, 55, 0.3);
+      }
+
+      .panel-title {
+        color: var(--gold);
+        font-size: 1.2em;
+        margin-bottom: 25px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .control-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 30px;
+      }
+
+      .control-item {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .control-label {
+        display: flex;
+        justify-content: space-between;
+        color: var(--gold);
+        font-size: 0.9em;
+        letter-spacing: 1px;
+      }
+
+      .value-badge {
+        color: var(--bright-gold);
+        font-weight: bold;
+        font-family: monospace;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        background: transparent;
+      }
+
+      input[type="range"]::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 2px;
+        background: rgba(212, 175, 55, 0.3);
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        height: 18px;
+        width: 18px;
+        border-radius: 0; 
+        background: var(--gold);
+        cursor: pointer;
+        margin-top: -8px;
+        border: 1px solid var(--deep-blue);
+        box-shadow: 0 0 10px var(--bright-gold);
+        transition: 0.3s;
+      }
+
+      input[type="range"]:hover::-webkit-slider-thumb {
+        background: var(--bright-gold);
+        transform: scale(1.2);
+      }
+
+      @media (max-width: 600px) {
+        .main-content { padding: 15px; }
+        .header h2 { font-size: 1.5em; }
+      }
+    </style>
+
+    <script src="./Utils/trackball-rotator.js"></script>
+    <script src="./Utils/m4.js"></script>
+    <script src="./StereoCamera.js"></script>
+    <script src="./Texture.js"></script>
+    <script src="./shader.gpu"></script>
+    <script src="./Model.js"></script>
+    <script src="./main.js"></script>
+  </head>
+  <body onload="init()">
+    <div class="container">
+      <div class="header">
+        <h2>Cassini Topography</h2>
+        <p style="color: var(--gold); opacity: 0.6; letter-spacing: 4px;">STEREO VISUALIZATION</p>
+      </div>
+
+      <div class="main-content">
+        <div id="canvas-holder">
+          <canvas width="800" height="600" id="webglcanvas"></canvas>
+        </div>
+
+        <div class="controls-panel">
+          <div class="panel-title">
+            <span style="height: 1px; width: 50px; background: var(--gold);"></span>
+            Navigation
+            <span style="height: 1px; width: 50px; background: var(--gold);"></span>
+          </div>
+
+          <div class="control-grid">
+            <div class="control-item">
+              <div class="control-label">
+                <label>Eye Separation</label>
+                <span class="value-badge" id="eyeSepValue">0.7</span>
+              </div>
+              <input type="range" id="eyeSeparation" min="0.1" max="2.0" step="0.1" value="0.7" oninput="updateEyeSepValue(this.value); updateParameters();">
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <label>Field of View</label>
+                <span class="value-badge" id="fovValue">0.40</span>
+              </div>
+              <input type="range" id="fov" min="0.1" max="1.0" step="0.05" value="0.4" oninput="updateFovValue(this.value); updateParameters();">
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <label>Near Clipping</label>
+                <span class="value-badge" id="nearValue">8.0</span>
+              </div>
+              <input type="range" id="nearClipping" min="0.1" max="10.0" step="0.1" value="8.0" oninput="updateNearValue(this.value); updateParameters();">
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <label>Convergence</label>
+                <span class="value-badge" id="convValue">14.0</span>
+              </div>
+              <input type="range" id="convergence" min="10.0" max="20.0" step="0.5" value="14.0" oninput="updateConvValue(this.value); updateParameters();">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function updateEyeSepValue(value) {
+        document.getElementById("eyeSepValue").textContent = parseFloat(value).toFixed(1);
+      }
+      function updateFovValue(value) {
+        document.getElementById("fovValue").textContent = parseFloat(value).toFixed(2);
+      }
+      function updateNearValue(value) {
+        document.getElementById("nearValue").textContent = parseFloat(value).toFixed(1);
+      }
+      function updateConvValue(value) {
+        document.getElementById("convValue").textContent = parseFloat(value).toFixed(1);
+      }
+    </script>
+  </body>
+</html>
