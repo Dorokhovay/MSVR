@@ -8,8 +8,67 @@ let spaceball;
 let stereoCam;                  
 
 let iTextureWebCam = null;
-
+let phoneRotationMatrix = m4.identity();
 let video;
+
+function initSensor() {
+    const socket = new WebSocket("ws://192.168.0.102:8080");
+
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+
+        if (!data.payload) return;
+
+        let last = data.payload[data.payload.length - 1];
+
+        // iOS orientation як rotation_vector
+        if (last.name === "orientation" && last.values) {
+            let v = last.values;
+
+            // rotation_vector = quaternion (Android-style)
+            let rotationVector = {
+                x: v.qx,
+                y: -v.qy,
+                z: -v.qz,
+                w: v.qw
+            };
+
+            let rv = [
+                rotationVector.x,
+                rotationVector.y,
+                rotationVector.z,
+                rotationVector.w
+            ];
+
+            phoneRotationMatrix = getRotationMatrixFromRotationVector(rv);
+        }
+    };
+}
+
+
+function getRotationMatrixFromRotationVector(rv) {
+    let q0 = rv[3], q1 = rv[0], q2 = rv[1], q3 = rv[2];
+
+    let sq_q1 = 2 * q1 * q1;
+    let sq_q2 = 2 * q2 * q2;
+    let sq_q3 = 2 * q3 * q3;
+
+    let q1_q2 = 2 * q1 * q2;
+    let q3_q0 = 2 * q3 * q0;
+
+    let q1_q3 = 2 * q1 * q3;
+    let q2_q0 = 2 * q2 * q0;
+
+    let q2_q3 = 2 * q2 * q3;
+    let q1_q0 = 2 * q1 * q0;
+
+    return [
+        1 - sq_q2 - sq_q3, q1_q2 - q3_q0,     q1_q3 + q2_q0,     0,
+        q1_q2 + q3_q0,     1 - sq_q1 - sq_q3, q2_q3 - q1_q0,     0,
+        q1_q3 - q2_q0,     q2_q3 + q1_q0,     1 - sq_q1 - sq_q2, 0,
+        0, 0, 0, 1
+    ];
+}
 
 
 // Constructor
@@ -52,7 +111,7 @@ function draw() {
     
     shProgram.Use();
     
-    let modelView = spaceball.getViewMatrix();
+    let modelView = m4.multiply(phoneRotationMatrix, spaceball.getViewMatrix());
 
     let rotateToPointZero = m4.axisRotation([0.707, 0.707, 0], 0.7);
     let translateToPointZero = m4.translation(0, 0, -12);
@@ -232,7 +291,7 @@ function init() {
     setInterval(draw, 1/20);
 
     spaceball = new TrackballRotator(canvas, draw, 0);
-
+    initSensor();
     draw();
 }
 
