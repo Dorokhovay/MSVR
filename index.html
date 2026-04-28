@@ -169,6 +169,78 @@
         transform: scale(1.2);
       }
 
+      button {
+          background: transparent;
+          border: 1px solid var(--gold);
+          color: var(--gold);
+          padding: 10px 20px;
+          font-family: 'Garamond', serif;
+          text-transform: uppercase;
+          letter-spacing: 2px;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          border-radius: 2px;
+          margin-top: 10px;
+      }
+
+      button:hover {
+          background: var(--gold);
+          color: var(--deep-blue);
+          box-shadow: 0 0 15px var(--bright-gold);
+      }
+
+      button:active {
+          transform: scale(0.95);
+      }
+
+      .checkbox-container {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          cursor: pointer;
+          color: var(--gold);
+          font-size: 0.9em;
+          letter-spacing: 1px;
+          margin-top: 10px;
+      }
+
+      .checkbox-container input {
+          display: none;
+      }
+
+      .checkmark {
+          width: 18px;
+          height: 18px;
+          border: 1px solid var(--gold);
+          position: relative;
+          transition: all 0.3s;
+      }
+
+      .checkbox-container:hover .checkmark {
+          box-shadow: 0 0 10px var(--bright-gold);
+      }
+
+      .checkbox-container input:checked + .checkmark {
+          background: var(--gold);
+      }
+
+      .checkmark:after {
+          content: "";
+          position: absolute;
+          display: none;
+          left: 5px;
+          top: 2px;
+          width: 4px;
+          height: 8px;
+          border: solid var(--deep-blue);
+          border-width: 0 2px 2px 0;
+          transform: rotate(45deg);
+      }
+
+      .checkbox-container input:checked + .checkmark:after {
+          display: block;
+      }
+
       @media (max-width: 600px) {
         .main-content { padding: 15px; }
         .header h2 { font-size: 1.5em; }
@@ -233,6 +305,21 @@
                 <span class="value-badge" id="convValue">14.0</span>
               </div>
               <input type="range" id="convergence" min="10.0" max="20.0" step="0.5" value="14.0" oninput="updateConvValue(this.value); updateParameters();">
+            </div>
+
+            <div class="control-item">
+              <button onclick="startAudio()">Play Sound</button>
+            </div>
+
+            <div class="control-item">
+              <div class="control-label">
+                <label>Sound Effects</label>
+              </div>
+              <label class="checkbox-container">
+                <input type="checkbox" id="filterToggle" onchange="toggleFilter(this.checked)">
+                <span class="checkmark"></span>
+                <span class="label-text">Enable Peak Filter</span>
+              </label>
             </div>
           </div>
         </div>

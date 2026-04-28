@@ -20,6 +20,26 @@ function Model(name) {
         }
     }
 
+    this.CreateSphere = function(steps = 20) {
+        let vertices = [];
+
+        for (let i = 0; i <= steps; i++) {
+            let theta = i * Math.PI / steps;
+
+            for (let j = 0; j <= steps; j++) {
+                let phi = j * 2 * Math.PI / steps;
+
+                let x = Math.sin(theta) * Math.cos(phi);
+                let y = Math.cos(theta);
+                let z = Math.sin(theta) * Math.sin(phi);
+
+                vertices.push(x * 0.2, y * 0.2, z * 0.2);
+            }
+        }
+
+        this.BufferData(new Float32Array(vertices));
+    }
+
     this.Draw = function() {
         gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexBuffer);
         gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
