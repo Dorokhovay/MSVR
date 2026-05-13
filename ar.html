@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Cassini Surface AR</title>
+
+  <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+  <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+
+  <script>
+    AFRAME.registerComponent("cassini-surface", {
+      init: function () {
+
+        let geometry = new THREE.BufferGeometry();
+        let vertices = [];
+        let indices = [];
+
+        const a = 8;
+        const zMin = -8 / 3;
+        const zMax = 8 / 3;
+        const scale = 0.15;
+
+        let zSteps = 60;
+        let uSteps = 40;
+
+        function Cassini(u, z) {
+          let c = 3 * z;
+
+          let cos2u = Math.cos(2 * u);
+          let sin2u = Math.sin(2 * u);
+
+          let inner = Math.pow(a, 4) - Math.pow(c, 4) * Math.pow(sin2u, 2);
+          let r = 0;
+
+          if (inner >= 0) {
+            r = Math.sqrt(c * c * cos2u + Math.sqrt(inner));
+          }
+
+          let x = scale * r * Math.cos(u);
+          let y = scale * r * Math.sin(u);
+          let zOut = scale * z;
+
+          return [x, y, zOut];
+        }
+
+        // ===== VERTICES =====
+        for (let k = 0; k <= zSteps; k++) {
+          let z = zMin + k * (zMax - zMin) / zSteps;
+
+          for (let i = 0; i <= uSteps; i++) {
+            let u = i * 2 * Math.PI / uSteps;
+
+            let p = Cassini(u, z);
+            vertices.push(p[0], p[1], p[2]);
+          }
+        }
+
+        let row = uSteps + 1;
+
+        for (let k = 0; k < zSteps; k++) {
+          for (let i = 0; i < uSteps; i++) {
+
+            let a = k * row + i;
+            let b = a + 1;
+            let c = (k + 1) * row + i;
+            let d = c + 1;
+
+            indices.push(a, b, c);
+            indices.push(b, d, c);
+          }
+        }
+
+        geometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(vertices, 3)
+        );
+
+        geometry.setIndex(indices);
+        geometry.computeVertexNormals();
+
+        let material = new THREE.MeshNormalMaterial({
+          wireframe: true,
+          side: THREE.DoubleSide
+        });
+
+        let mesh = new THREE.Mesh(geometry, material);
+
+        this.el.setObject3D("mesh", mesh);
+      }
+    });
+  </script>
+</head>
+
+<body style="margin:0; overflow:hidden;">
+
+<a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+
+    <a-marker type="pattern" url="patt/pattern-Y.patt">
+
+        <a-entity
+            cassini-surface
+            scale="0.3 0.3 0.3"
+            rotation="-90 0 0"
+            position="0 0.5 0">
+        </a-entity>
+
+    </a-marker>
+
+    <a-entity camera></a-entity>
+
+</a-scene>
+
+</body>
+</html>
